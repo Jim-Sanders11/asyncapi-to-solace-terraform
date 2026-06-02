@@ -1,0 +1,22 @@
+{% include "_header.tf.j2" %}
+{#
+  In resource-style output the topic subscriptions are separate resources bound
+  to each queue. In module-style output the queue-endpoint module already
+  manages subscriptions via `queue_subscription_topics`, so this file only
+  contains an explanatory note.
+#}
+{% if module_style %}
+# Topic subscriptions are managed inline by the queue-endpoint module
+# (see `queue_subscription_topics` in queues.tf). No standalone resources needed.
+{% else %}
+{%- for channel in model.channels %}
+{%- for sub in channel.subscriptions %}
+# {{ channel.name }} <- "{{ sub.topic }}"{% if sub.description %} ({{ sub.description }}){% endif %}
+resource "solacebroker_msg_vpn_queue_subscription_topic" "{{ channel.tf_name }}_{{ loop.index }}" {
+  msg_vpn_name       = var.msg_vpn_name
+  queue_name         = solacebroker_msg_vpn_queue.{{ channel.tf_name }}.queue_name
+  subscription_topic = "{{ sub.topic }}"
+}
+{% endfor -%}
+{% endfor -%}
+{% endif %}

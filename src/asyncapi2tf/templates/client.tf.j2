@@ -1,0 +1,78 @@
+{% include "_header.tf.j2" %}
+{#
+  A single application client username is provisioned for the API, with ACL
+  exceptions derived from the channel addresses:
+    * channels the app publishes to (AsyncAPI "send")    -> publish exceptions
+    * channels the app receives from (AsyncAPI "receive") -> subscribe exceptions
+  This assumes the assigned ACL profile defaults to "allow" with explicit deny
+  exceptions, or vice-versa; review against your broker's security posture.
+#}
+{% set publish_topics = [] %}
+{% set subscribe_topics = [] %}
+{% for channel in model.channels %}
+{%- for op in channel.operations %}
+{%- if op.action == "send" %}{% set _ = publish_topics.append(channel.address) %}{% endif %}
+{%- if op.action == "receive" %}{% set _ = subscribe_topics.append(channel.address) %}{% endif %}
+{%- endfor %}
+{%- endfor %}
+{% if module_style %}
+module "client_{{ model.app_slug }}" {
+  source  = "SolaceProducts/client/solacebroker"
+  version = ">= 1.0"
+
+  msg_vpn_name           = var.msg_vpn_name
+  client_identifier_type = "client_username"
+  client_identifier_name = "{{ model.client_username }}"
+  client_profile_name    = "default"
+  acl_profile_name       = "{{ model.app_slug }}-acl"
+
+  password = var.app_client_password
+
+  acl_profile_publish_topic_exceptions = [
+{% for topic in publish_topics %}    {
+      publish_topic_exception        = "{{ topic }}",
+      publish_topic_exception_syntax = "smf"
+    },
+{% endfor %}  ]
+
+  acl_profile_subscribe_topic_exceptions = [
+{% for topic in subscribe_topics %}    {
+      subscribe_topic_exception        = "{{ topic }}",
+      subscribe_topic_exception_syntax = "smf"
+    },
+{% endfor %}  ]
+}
+{% else %}
+resource "solacebroker_msg_vpn_acl_profile" "{{ model.app_slug }}" {
+  msg_vpn_name                    = var.msg_vpn_name
+  acl_profile_name                = "{{ model.app_slug }}-acl"
+  publish_topic_default_action    = "disallow"
+  subscribe_topic_default_action  = "disallow"
+  client_connect_default_action   = "allow"
+}
+
+{% for topic in publish_topics %}
+resource "solacebroker_msg_vpn_acl_profile_publish_topic_exception" "{{ model.app_slug }}_pub_{{ loop.index }}" {
+  msg_vpn_name                   = var.msg_vpn_name
+  acl_profile_name               = solacebroker_msg_vpn_acl_profile.{{ model.app_slug }}.acl_profile_name
+  publish_topic_exception        = "{{ topic }}"
+  publish_topic_exception_syntax = "smf"
+}
+{% endfor %}
+{%- for topic in subscribe_topics %}
+resource "solacebroker_msg_vpn_acl_profile_subscribe_topic_exception" "{{ model.app_slug }}_sub_{{ loop.index }}" {
+  msg_vpn_name                     = var.msg_vpn_name
+  acl_profile_name                 = solacebroker_msg_vpn_acl_profile.{{ model.app_slug }}.acl_profile_name
+  subscribe_topic_exception        = "{{ topic }}"
+  subscribe_topic_exception_syntax = "smf"
+}
+{% endfor %}
+resource "solacebroker_msg_vpn_client_username" "{{ model.app_slug }}" {
+  msg_vpn_name        = var.msg_vpn_name
+  client_username     = "{{ model.client_username }}"
+  acl_profile_name    = solacebroker_msg_vpn_acl_profile.{{ model.app_slug }}.acl_profile_name
+  client_profile_name = "default"
+  password            = var.app_client_password
+  enabled             = true
+}
+{% endif %}

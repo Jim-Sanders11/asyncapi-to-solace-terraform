@@ -1,0 +1,87 @@
+asyncapi: '3.0.0'
+info:
+  title: Order Events API
+  version: '1.0.0'
+  description: >
+    Event-driven API for an e-commerce order lifecycle. Services publish and
+    consume order events over Solace PubSub+. This is the AsyncAPI 3.x form of
+    the same API expressed in the 2.x example.
+
+# Optional Solace hint consumed by asyncapi2tf to target a specific Message VPN.
+x-solace-msg-vpn: ecommerce
+
+servers:
+  production:
+    host: mr-broker.messaging.solace.cloud:55443
+    protocol: smf
+    description: Solace PubSub+ Cloud broker (SMF over TLS).
+
+channels:
+  orderCreated:
+    address: order/created
+    description: A new order has been placed by a customer.
+    messages:
+      OrderCreated:
+        name: OrderCreated
+        payload:
+          type: object
+          properties:
+            orderId:
+              type: string
+            customerId:
+              type: string
+            total:
+              type: number
+
+  orderShipped:
+    address: order/shipped
+    description: An order has been shipped.
+    messages:
+      OrderShipped:
+        name: OrderShipped
+        payload:
+          type: object
+          properties:
+            orderId:
+              type: string
+            trackingNumber:
+              type: string
+
+  orderCancelled:
+    address: order/cancelled
+    description: An order has been cancelled.
+    messages:
+      OrderCancelled:
+        name: OrderCancelled
+        payload:
+          type: object
+          properties:
+            orderId:
+              type: string
+            reason:
+              type: string
+
+operations:
+  publishOrderCreated:
+    action: send
+    summary: Checkout service publishes a new order.
+    channel:
+      $ref: '#/channels/orderCreated'
+
+  receiveOrderCreated:
+    action: receive
+    summary: Fulfilment service consumes newly created orders.
+    channel:
+      $ref: '#/channels/orderCreated'
+
+  receiveOrderShipped:
+    action: receive
+    summary: Notification service consumes shipment events.
+    channel:
+      $ref: '#/channels/orderShipped'
+
+  publishOrderCancelled:
+    action: send
+    summary: Order service publishes cancellation events.
+    channel:
+      $ref: '#/channels/orderCancelled'

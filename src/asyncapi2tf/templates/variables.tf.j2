@@ -1,0 +1,33 @@
+{% include "_header.tf.j2" %}
+
+variable "solace_url" {
+  description = "The SEMP management URL of the Solace PubSub+ broker (e.g. https://broker.example.com:943 or http://localhost:8080)."
+  type        = string
+  default     = "{{ server.url if server else "http://localhost:8080" }}"
+}
+
+variable "solace_username" {
+  description = "SEMP management username with config write access to the Message VPN."
+  type        = string
+  default     = "admin"
+}
+
+variable "solace_password" {
+  description = "SEMP management password. Prefer setting via TF_VAR_solace_password or a secret store."
+  type        = string
+  sensitive   = true
+  default     = "admin"
+}
+
+variable "msg_vpn_name" {
+  description = "The Message VPN that the generated objects are provisioned into."
+  type        = string
+  default     = "{{ model.msg_vpn_name }}"
+}
+
+variable "app_client_password" {
+  description = "Password for the generated application client username (basic auth / internal DB)."
+  type        = string
+  sensitive   = true
+  default     = ""
+}

@@ -1,0 +1,44 @@
+{% include "_header.tf.j2" %}
+{#
+  One guaranteed-messaging queue is provisioned per AsyncAPI channel. Each queue
+  subscribes to the channel address so that messages published on that topic are
+  spooled for guaranteed delivery to consumers.
+#}
+{% if module_style %}
+{%- for channel in model.channels %}
+# Channel "{{ channel.name }}"{% if channel.description %} -- {{ channel.description }}{% endif %}
+
+module "queue_{{ channel.tf_name }}" {
+  source  = "SolaceProducts/queue-endpoint/solacebroker"
+  version = ">= 1.0"
+
+  msg_vpn_name  = var.msg_vpn_name
+  endpoint_type = "queue"
+  endpoint_name = "{{ channel.queue_name }}"
+
+  # "consume" lets clients connect, read and remove messages from the queue.
+  permission = "consume"
+
+  ingress_enabled = true
+  egress_enabled  = {{ "true" if channel.has_consumer else "false" }}
+
+  # The channel address is added as a topic subscription on the queue.
+  queue_subscription_topics = [
+{% for sub in channel.subscriptions %}    "{{ sub.topic }}",
+{% endfor %}  ]
+}
+{% endfor -%}
+{% else %}
+{%- for channel in model.channels %}
+# Channel "{{ channel.name }}"{% if channel.description %} -- {{ channel.description }}{% endif %}
+
+resource "solacebroker_msg_vpn_queue" "{{ channel.tf_name }}" {
+  msg_vpn_name    = var.msg_vpn_name
+  queue_name      = "{{ channel.queue_name }}"
+  ingress_enabled = true
+  egress_enabled  = {{ "true" if channel.has_consumer else "false" }}
+  permission      = "consume"
+  access_type     = "exclusive"
+}
+{% endfor -%}
+{% endif %}

@@ -1,0 +1,37 @@
+{% include "_header.tf.j2" %}
+
+output "msg_vpn_name" {
+  description = "The Message VPN the objects were provisioned into."
+  value       = var.msg_vpn_name
+}
+{% if module_style %}
+output "queue_names" {
+  description = "Map of AsyncAPI channel -> provisioned queue name."
+  value = {
+{%- for channel in model.channels %}
+    "{{ channel.name }}" = module.queue_{{ channel.tf_name }}.queue.queue_name
+{%- endfor %}
+  }
+}
+
+output "app_client_username" {
+  description = "The provisioned application client username."
+  value       = module.client_{{ model.app_slug }}.client_username
+  sensitive   = true
+}
+{% else %}
+output "queue_names" {
+  description = "Map of AsyncAPI channel -> provisioned queue name."
+  value = {
+{%- for channel in model.channels %}
+    "{{ channel.name }}" = solacebroker_msg_vpn_queue.{{ channel.tf_name }}.queue_name
+{%- endfor %}
+  }
+}
+
+output "app_client_username" {
+  description = "The provisioned application client username."
+  value       = solacebroker_msg_vpn_client_username.{{ model.app_slug }}.client_username
+  sensitive   = true
+}
+{% endif %}

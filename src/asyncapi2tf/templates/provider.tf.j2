@@ -1,0 +1,24 @@
+{% include "_header.tf.j2" %}
+
+terraform {
+  required_version = ">= 1.0"
+
+  required_providers {
+    solacebroker = {
+      source  = "registry.terraform.io/SolaceProducts/solacebroker"
+      version = ">= 1.0"
+    }
+  }
+}
+
+# Connection to the Solace PubSub+ SEMP management API.
+#
+# AsyncAPI server "{{ server.name if server else "n/a" }}"{% if server %} described the *messaging*
+# endpoint "{{ server.host }}" ({{ server.protocol or "unknown protocol" }}). The Terraform
+# provider talks to the *SEMP* management API instead, so the URL below is a
+# best-effort derivation -- confirm the host and management port (default 8080){% endif %}.
+provider "solacebroker" {
+  url      = var.solace_url
+  username = var.solace_username
+  password = var.solace_password
+}

@@ -1,0 +1,69 @@
+asyncapi: '2.6.0'
+info:
+  title: Order Events API
+  version: '1.0.0'
+  description: >
+    Event-driven API for an e-commerce order lifecycle. Services publish and
+    consume order events over Solace PubSub+.
+
+# Optional Solace hint consumed by asyncapi2tf to target a specific Message VPN.
+x-solace-msg-vpn: ecommerce
+
+servers:
+  production:
+    url: tcps://mr-broker.messaging.solace.cloud:55443
+    protocol: smf
+    description: Solace PubSub+ Cloud broker (SMF over TLS).
+
+channels:
+  order/created:
+    description: A new order has been placed by a customer.
+    subscribe:
+      operationId: receiveOrderCreated
+      summary: Fulfilment service consumes newly created orders.
+      message:
+        name: OrderCreated
+        payload:
+          type: object
+          properties:
+            orderId:
+              type: string
+            customerId:
+              type: string
+            total:
+              type: number
+    publish:
+      operationId: publishOrderCreated
+      summary: Checkout service publishes a new order.
+      message:
+        name: OrderCreated
+
+  order/shipped:
+    description: An order has been shipped.
+    subscribe:
+      operationId: receiveOrderShipped
+      summary: Notification service consumes shipment events.
+      message:
+        name: OrderShipped
+        payload:
+          type: object
+          properties:
+            orderId:
+              type: string
+            trackingNumber:
+              type: string
+
+  order/cancelled:
+    description: An order has been cancelled.
+    publish:
+      operationId: publishOrderCancelled
+      summary: Order service publishes cancellation events.
+      message:
+        name: OrderCancelled
+        payload:
+          type: object
+          properties:
+            orderId:
+              type: string
+            reason:
+              type: string
