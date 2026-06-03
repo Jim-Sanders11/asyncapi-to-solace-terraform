@@ -10,7 +10,7 @@ readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "Apache-2.0" }
 authors = [
-    { name = "Julian Botham", email = "jbotham@softwaresecured.com" },
+    { name = "Jim Sanders", email = "jim-sanders@users.noreply.github.com" },
 ]
 keywords = [
     "asyncapi",
@@ -47,9 +47,9 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/jbotham/asyncapi-to-solace-terraform"
-Repository = "https://github.com/jbotham/asyncapi-to-solace-terraform"
-Issues = "https://github.com/jbotham/asyncapi-to-solace-terraform/issues"
+Homepage = "https://github.com/Jim-Sanders11/asyncapi-to-solace-terraform"
+Repository = "https://github.com/Jim-Sanders11/asyncapi-to-solace-terraform"
+Issues = "https://github.com/Jim-Sanders11/asyncapi-to-solace-terraform/issues"
 
 [project.scripts]
 asyncapi2tf = "asyncapi2tf.cli:main"
